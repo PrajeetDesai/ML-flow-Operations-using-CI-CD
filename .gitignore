@@ -1,0 +1,101 @@
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# ---------------------------------------------------------------
+# Testing / coverage / type checking / linting
+# ---------------------------------------------------------------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# ---------------------------------------------------------------
+# Jupyter
+# ---------------------------------------------------------------
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Secrets and local configuration
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+
+# ---------------------------------------------------------------
+# MLflow (local tracking store and artifacts)
+# ---------------------------------------------------------------
+mlruns/
+mlartifacts/
+mlflow.db
+
+# ---------------------------------------------------------------
+# Project data and generated artifacts (data is versioned with DVC,
+# models/metrics are tracked in MLflow, so neither goes into Git)
+# ---------------------------------------------------------------
+/data/raw/
+/data/processed/
+/data/monitoring/
+/artifacts/
+
+# ---------------------------------------------------------------
+# DVC: keep .dvc/config and *.dvc files in Git;
+# ignore the local cache, temp files and machine-specific config.
+# DVC adds its own .gitignore entries for the data it tracks.
+# ---------------------------------------------------------------
+.dvc/cache/
+.dvc/tmp/
+.dvc/config.local
+
+# ---------------------------------------------------------------
+# Logs and temporary files
+# ---------------------------------------------------------------
+*.log
+logs/
+tmp/
+*.tmp
+# Process records of the services started by scripts/start_mlops.ps1
+.run/
+
+# ---------------------------------------------------------------
+# Docker
+# ---------------------------------------------------------------
+docker-compose.override.yml
+
+# ---------------------------------------------------------------
+# Editors and OS files
+# ---------------------------------------------------------------
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+.DS_Store

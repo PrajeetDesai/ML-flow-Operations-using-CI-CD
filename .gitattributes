@@ -1,0 +1,9 @@
+# Keep LF line endings in the working tree on every OS.
+# DVC hashes stage dependencies (source files, configs) byte by byte. Git for Windows defaults to
+# core.autocrlf=true, which would check files out with CRLF and make every stage look changed
+# after a clone or checkout.
+* text=auto eol=lf
+
+# Windows-only scripts that need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

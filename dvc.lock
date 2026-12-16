@@ -1,0 +1,208 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python scripts/run_ingestion.py --config configs/config.yaml
+    deps:
+    - path: configs/schemas/wine.yaml
+      hash: md5
+      md5: dc11e4d3fb1ba48acb5ac54ff30548c4
+      size: 1795
+    - path: scripts/run_ingestion.py
+      hash: md5
+      md5: 1d2d4781f74170107e37079472d1d926
+      size: 381
+    - path: src/mlops_core/__init__.py
+      hash: md5
+      md5: 35b2d4f80626814f3628c2556b977dce
+      size: 409
+    - path: src/mlops_core/data
+      hash: md5
+      md5: 3e0a0274e2dc915a51fdcf2fdc92e807.dir
+      size: 26872
+      nfiles: 6
+    - path: src/mlops_core/pipelines/common.py
+      hash: md5
+      md5: 22796c844a87392b0f9e075054108764
+      size: 2136
+    - path: src/mlops_core/pipelines/data_ingestion.py
+      hash: md5
+      md5: d1b109d312981439ba7270341864a5b5
+      size: 5038
+    params:
+      configs/config.yaml:
+        data:
+          dataset_name: wine
+          raw_data_file: wine.csv
+          schema_file: configs/schemas/wine.yaml
+          target_column: target
+    outs:
+    - path: artifacts/reports/data_validation/wine_validation_report.json
+      hash: md5
+      md5: 7effc8b6c1359b99fb915c5d1e1da910
+      size: 4454
+    - path: artifacts/reports/data_validation/wine_validation_report.md
+      hash: md5
+      md5: f7cf92dceacf5d10fa2a0e4e3eee1495
+      size: 2098
+    - path: data/raw/wine.csv
+      hash: md5
+      md5: f8dccc9893ea89f3b6c42ff720ff1bc8
+      size: 12261
+  preprocess:
+    cmd: python scripts/run_preprocessing.py --config configs/config.yaml
+    deps:
+    - path: artifacts/reports/data_validation/wine_validation_report.json
+      hash: md5
+      md5: 7effc8b6c1359b99fb915c5d1e1da910
+      size: 4454
+    - path: data/raw/wine.csv
+      hash: md5
+      md5: f8dccc9893ea89f3b6c42ff720ff1bc8
+      size: 12261
+    - path: scripts/run_preprocessing.py
+      hash: md5
+      md5: 946fa62c796c4a0a1a23b0d3b2f2866c
+      size: 450
+    - path: src/mlops_core/__init__.py
+      hash: md5
+      md5: 35b2d4f80626814f3628c2556b977dce
+      size: 409
+    - path: src/mlops_core/data
+      hash: md5
+      md5: 3e0a0274e2dc915a51fdcf2fdc92e807.dir
+      size: 26872
+      nfiles: 6
+    - path: src/mlops_core/models
+      hash: md5
+      md5: 20b03c9443fa1d9e0b1a56f723da7832.dir
+      size: 15276
+      nfiles: 6
+    - path: src/mlops_core/pipelines/common.py
+      hash: md5
+      md5: 22796c844a87392b0f9e075054108764
+      size: 2136
+    - path: src/mlops_core/pipelines/preprocessing.py
+      hash: md5
+      md5: 04fc0af60643396f498ca9b966686efe
+      size: 12923
+    - path: src/mlops_core/preprocessing
+      hash: md5
+      md5: 799175cef79a19509f14a9580a72ca5f.dir
+      size: 7720
+      nfiles: 3
+    params:
+      configs/config.yaml:
+        data.dataset_name: wine
+        data.target_column: target
+        preprocessing:
+          test_size: 0.2
+          random_state: 42
+          stratify: true
+    outs:
+    - path: artifacts/models/preprocessor.joblib
+      hash: md5
+      md5: b33833dd000dd250aed833557d42001a
+      size: 3909
+    - path: data/processed/preprocessing_config.json
+      hash: md5
+      md5: 518c423b484173ebdd639726d2eff66d
+      size: 6414
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a6ab093dc91a603b95d2805ed47fe709
+      size: 9413
+    - path: data/processed/train.csv
+      hash: md5
+      md5: fae651cf262d2943bb7d913356f4c5ca
+      size: 36593
+  train:
+    cmd: python scripts/run_training.py --config configs/config.yaml
+    deps:
+    - path: artifacts/models/preprocessor.joblib
+      hash: md5
+      md5: b33833dd000dd250aed833557d42001a
+      size: 3909
+    - path: data/processed/preprocessing_config.json
+      hash: md5
+      md5: 518c423b484173ebdd639726d2eff66d
+      size: 6414
+    - path: data/processed/test.csv
+      hash: md5
+      md5: a6ab093dc91a603b95d2805ed47fe709
+      size: 9413
+    - path: data/processed/train.csv
+      hash: md5
+      md5: fae651cf262d2943bb7d913356f4c5ca
+      size: 36593
+    - path: scripts/run_training.py
+      hash: md5
+      md5: dc5117e57ec1e6911f8485f0811a3f4a
+      size: 423
+    - path: src/mlops_core/__init__.py
+      hash: md5
+      md5: 35b2d4f80626814f3628c2556b977dce
+      size: 409
+    - path: src/mlops_core/data
+      hash: md5
+      md5: 3e0a0274e2dc915a51fdcf2fdc92e807.dir
+      size: 26872
+      nfiles: 6
+    - path: src/mlops_core/models
+      hash: md5
+      md5: 20b03c9443fa1d9e0b1a56f723da7832.dir
+      size: 15276
+      nfiles: 6
+    - path: src/mlops_core/pipelines/common.py
+      hash: md5
+      md5: 22796c844a87392b0f9e075054108764
+      size: 2136
+    - path: src/mlops_core/pipelines/preprocessing.py
+      hash: md5
+      md5: 04fc0af60643396f498ca9b966686efe
+      size: 12923
+    - path: src/mlops_core/pipelines/training.py
+      hash: md5
+      md5: 047f89c93b89f90b2a25f54d988f440f
+      size: 15788
+    - path: src/mlops_core/preprocessing
+      hash: md5
+      md5: 799175cef79a19509f14a9580a72ca5f.dir
+      size: 7720
+      nfiles: 3
+    params:
+      configs/config.yaml:
+        data.dataset_name: wine
+        training:
+          cv_folds: 5
+          selection_metric: f1
+          random_state: 42
+          models:
+            logistic_regression:
+              alpha: 1.0
+              solver: lbfgs
+              max_iter: 1000
+            random_forest:
+              n_estimators: 300
+              max_depth:
+              min_samples_leaf: 1
+    outs:
+    - path: artifacts/models/model.joblib
+      hash: md5
+      md5: 716575c7c33b60d08e0a6237140efccc
+      size: 5555
+    - path: artifacts/reports/training/metrics.json
+      hash: md5
+      md5: dd1d44a95582f0eff5a0713b4ee4e990
+      size: 7771
+    - path: artifacts/reports/training/mlflow_run.json
+      hash: md5
+      md5: 3a1cd6c1aa6b9e281c134b4b00034d6b
+      size: 592
+    - path: artifacts/reports/training/model_comparison.md
+      hash: md5
+      md5: 1d8da8b8856d1be0023fdaadeddc6535
+      size: 2604
+    - path: artifacts/reports/training/scores.json
+      hash: md5
+      md5: be8dbfcd8d2c4f4ffc04dc801913ce69
+      size: 455

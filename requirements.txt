@@ -1,0 +1,36 @@
+# End-to-End MLOps project: direct dependencies
+# Python 3.12 (verified with 3.12.10 on Windows)
+# Install: python -m pip install -r requirements.txt
+
+# Data and ML
+numpy==2.5.5
+# pandas is held below 3.0 because evidently 0.7.23 (latest release) does not
+# import on pandas 3.x (uses pandas.core.dtypes.common.infer_dtype_from_object,
+# which pandas 3 removed). Lift this pin once evidently supports pandas 3.
+pandas==2.3.3
+scikit-learn==1.10.0
+joblib==1.6.0
+
+# Experiment tracking, data versioning, monitoring
+mlflow==3.18.1
+# skops is MLflow's safe (no-pickle) sklearn model format; imported directly by mlops_core.tracking
+skops==0.16.0
+dvc==3.67.1
+evidently==0.7.23
+
+# API serving
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+
+# Database (binary extra bundles libpq, which Windows does not ship)
+psycopg[binary]==3.3.10
+sqlalchemy==2.1.10
+
+# Configuration
+pyyaml==6.0.4
+python-dotenv==1.2.4
+
+# Testing
+pytest==9.2.0
+httpx==0.29.0

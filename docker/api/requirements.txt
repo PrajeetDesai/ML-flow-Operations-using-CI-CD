@@ -1,0 +1,26 @@
+# Runtime dependencies of the API image (also used by the training job): the subset of the project's
+# requirements.txt that the API and the pipeline scripts import, at the same versions
+# (tests/test_docker.py checks they stay in step). Like requirements.txt, it pins direct dependencies.
+#
+# Not included: dvc, evidently, pytest (development and monitoring tools) and the PostgreSQL driver
+# (only the MLflow server talks to the database).
+
+# Data and ML
+numpy==2.5.5
+pandas==2.3.3
+scikit-learn==1.10.0
+joblib==1.6.0
+
+# MLflow client only: the tracking server runs in its own image
+mlflow-skinny==3.18.1
+skops==0.16.0
+
+# API serving
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+
+# Configuration and tracking-server reachability check
+pyyaml==6.0.4
+python-dotenv==1.2.4
+httpx==0.29.0

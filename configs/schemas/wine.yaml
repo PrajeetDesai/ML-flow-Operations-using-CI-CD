@@ -1,0 +1,28 @@
+# Data contract for the scikit-learn Wine dataset (UCI Wine recognition data).
+# 178 samples, 13 chemical measurements, 3 cultivar classes.
+#
+# Rules describe physically valid values, not the observed range of this sample:
+# measurements cannot be negative, alcohol is a percentage, the target is a class label.
+# Column names are the snake_case names produced by ingestion.
+
+dataset: wine
+description: Chemical analysis of wines from three cultivars in the same region of Italy.
+target: target
+min_rows: 100
+allow_duplicates: false
+
+columns:
+  alcohol:                      {dtype: float, min: 0, max: 100, description: "Alcohol content (% vol)"}
+  malic_acid:                   {dtype: float, min: 0, description: "Malic acid (g/L)"}
+  ash:                          {dtype: float, min: 0, description: "Ash (g/L)"}
+  alcalinity_of_ash:            {dtype: float, min: 0, description: "Alcalinity of ash"}
+  magnesium:                    {dtype: float, min: 0, description: "Magnesium (mg/L)"}
+  total_phenols:                {dtype: float, min: 0, description: "Total phenols"}
+  flavanoids:                   {dtype: float, min: 0, description: "Flavanoids"}
+  nonflavanoid_phenols:         {dtype: float, min: 0, description: "Nonflavanoid phenols"}
+  proanthocyanins:              {dtype: float, min: 0, description: "Proanthocyanins"}
+  color_intensity:              {dtype: float, min: 0, description: "Color intensity"}
+  hue:                          {dtype: float, min: 0, description: "Hue"}
+  od280_od315_of_diluted_wines: {dtype: float, min: 0, description: "OD280/OD315 of diluted wines"}
+  proline:                      {dtype: float, min: 0, description: "Proline (mg/L)"}
+  target:                       {dtype: integer, allowed_values: [0, 1, 2], description: "Cultivar class"}

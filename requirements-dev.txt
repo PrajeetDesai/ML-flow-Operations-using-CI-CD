@@ -1,0 +1,5 @@
+# Development tools that the project itself does not need.
+# CI's code-validation job installs them; locally: python -m pip install -r requirements-dev.txt
+# Then: ruff check .
+
+ruff==0.17.7

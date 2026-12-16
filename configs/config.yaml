@@ -1,0 +1,74 @@
+# Central project configuration.
+# Relative paths are resolved from the project root.
+# Environment variables (see .env.example) override the matching values at load time.
+
+project:
+  name: end-to-end-mlops
+
+paths:
+  raw_data_dir: data/raw
+  processed_data_dir: data/processed
+  artifacts_dir: artifacts
+  models_dir: artifacts/models
+  reports_dir: artifacts/reports
+  logs_dir: logs
+  prediction_log_dir: data/monitoring/predictions   # API prediction log (monitoring input), one file per UTC day
+  model_cache_dir: artifacts/model_cache   # verified local copies of registry versions (each downloaded once)
+
+data:
+  dataset_name: wine                       # scikit-learn Wine classification dataset
+  raw_data_file: wine.csv                  # saved under paths.raw_data_dir
+  schema_file: configs/schemas/wine.yaml   # expected columns, types and valid values
+  target_column: target
+
+preprocessing:
+  test_size: 0.2                           # share of rows held out for testing
+  random_state: 42                         # fixed seed: same split on every run
+  stratify: true                           # keep class proportions equal in train and test
+
+training:
+  cv_folds: 5                              # stratified k-fold CV on the training set (model selection)
+  selection_metric: f1                     # accuracy | precision | recall | f1 (macro-averaged)
+  random_state: 42                         # seeds the models and the CV folds
+  models:                                  # candidates; listed simplest first (wins exact ties)
+    logistic_regression:
+      alpha: 1.0                           # regularization strength (scikit-learn 1.10: alpha = 1/C)
+      solver: lbfgs                        # pinned: solver="auto" may change between versions
+      max_iter: 1000
+    random_forest:
+      n_estimators: 300
+      max_depth: null                      # grow trees fully
+      min_samples_leaf: 1
+
+mlflow:
+  enabled: true                            # log every training run (python scripts/run_training.py --no-mlflow to skip)
+  tracking_uri: http://127.0.0.1:5000     # override: MLFLOW_TRACKING_URI (127.0.0.1, not localhost: on Windows localhost tries IPv6 ::1 first and waits ~2 s per connection)
+  experiment_name: end-to-end-mlops       # override: MLFLOW_EXPERIMENT_NAME
+  registered_model_name: wine-classifier   # each training run registers a new version and points the 'candidate' alias at it
+  artifact_location: null                  # only for local tracking URIs (sqlite:/file:); the server stores artifacts itself
+  promotion:                               # python scripts/model_registry.py promote: candidate -> 'champion' alias
+    metric: test_f1                        # test_* (held-out test set) or cv_*_mean (training-set CV); higher is better
+    min_improvement: 0.0                   # the candidate must beat the champion by more than this (ties keep the champion)
+
+api:
+  host: 127.0.0.1                          # override: API_HOST
+  port: 8080                               # override: API_PORT (8000 is used by another app on this machine)
+  model_loading:                           # loading the champion from the tracking server
+    attempts: 3                            # at startup; only temporary failures (server down, download failed) are retried
+    initial_backoff_seconds: 2             # wait before the 2nd attempt; doubles each time (2, 4, 8 ...)
+    max_backoff_seconds: 30                # longest wait between attempts
+    request_timeout_seconds: 30            # each MLflow HTTP request gives up after this long without data (MLflow default 120)
+    http_max_retries: 2                    # MLflow's own retries per HTTP request (MLflow default 7)
+    retry_interval_seconds: 30             # after startup, while no model is loaded: retry at most this often (on request)
+    cache: true                            # keep downloaded versions in paths.model_cache_dir: restarts download nothing
+
+monitoring:                                # python scripts/run_monitoring.py; reports in artifacts/reports/monitoring/
+  drift_share_threshold: 0.5               # dataset drift: at least this share of the 13 features drifted
+  log_predictions: true                    # the API appends every prediction to paths.prediction_log_dir
+  window_days: 7                           # monitor the predictions logged in the last N days (--days)
+  min_rows: 30                             # fewer valid rows: drift tests are skipped (too little data to judge)
+  max_invalid_share: 0.05                  # data-quality alert above this share of rows breaking the data contract
+  keep_runs: 30                            # report folders kept (each run writes ~12 MB of HTML); older ones are deleted
+
+logging:
+  level: INFO                              # override: LOG_LEVEL

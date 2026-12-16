@@ -1,0 +1,251 @@
+# Continuous integration and delivery without Docker: verify the project on Linux and Windows,
+# reproduce the pipeline, then package a versioned release ZIP as a workflow artifact.
+#
+# Runs on pushes and pull requests to main, and on demand (Actions > CI > Run workflow).
+# Only GitHub's own actions (checkout, setup-python, upload-artifact), Python and PowerShell are used.
+# No secrets, no deployment target: the release ZIP is published as a workflow artifact only.
+#
+#   verify     Linux + Windows: install the pinned versions, verify the environment, pip check,
+#              compile every Python file, Ruff, the complete pytest suite (with a JUnit summary)
+#   pipeline   Linux + Windows: ingest, preprocess, check the data against dvc.lock, train (no MLflow
+#              server), model quality gate, monitoring
+#   release    after verify and pipeline passed: build the release ZIP and its SHA-256, check them,
+#              upload them as an artifact
+#   ci-result  passes only if every job above passed: make it the required check for main
+#
+# tests/test_ci.py checks this file (structure, versions, paths, PowerShell syntax).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same pull request cancels the older run; runs on main always finish.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"  # same as the development machine
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_PROGRESS_BAR: "off"
+  PYTHONUNBUFFERED: "1"
+  MLFLOW_DISABLE_TELEMETRY: "true"
+  MLFLOW_DISABLE_AGENT_HINT: "1"
+
+defaults:
+  run:
+    shell: pwsh  # PowerShell 7 on every runner: the same commands on Linux and Windows
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false  # report both operating systems, not just the first failure
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            constraints.txt
+            requirements-dev.txt
+
+      - name: Install the project (verified package versions)
+        run: python -m pip install -r requirements.txt -c constraints.txt
+
+      - name: Install the project package
+        run: python -m pip install --no-deps --editable .
+
+      - name: Install the validation tools
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Verify the environment (every dependency imports)
+        run: python scripts/verify_env.py
+
+      - name: Check the installed packages are compatible
+        run: python -m pip check
+
+      - name: Compile every Python file (syntax check)
+        run: python -m compileall -q api scripts src tests .github/scripts
+
+      - name: Lint the Python code (Ruff)
+        run: ruff check --output-format=github .
+
+      - name: Run the complete test suite
+        env:
+          JUNIT_REPORT: ${{ runner.temp }}/junit-${{ matrix.os }}.xml
+        run: python -m pytest --color=yes -o junit_family=xunit1 "--junitxml=$env:JUNIT_REPORT"
+
+      - name: Summarize the test results
+        if: always()
+        env:
+          TITLE: Tests (${{ matrix.os }})
+          JUNIT_REPORT: ${{ runner.temp }}/junit-${{ matrix.os }}.xml
+        run: python .github/scripts/junit_summary.py --title "$env:TITLE" "$env:JUNIT_REPORT"
+
+      - name: Upload the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.os }}
+          path: ${{ runner.temp }}/junit-${{ matrix.os }}.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+  pipeline:
+    name: Pipeline (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    env:
+      MIN_TEST_F1: "0.90"  # quality gate for the selected model on the held-out test set
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            constraints.txt
+
+      - name: Install the project (verified package versions)
+        run: python -m pip install -r requirements.txt -c constraints.txt
+
+      - name: Install the project package
+        run: python -m pip install --no-deps --editable .
+
+      - name: Ingest and validate the data
+        run: python scripts/run_ingestion.py
+
+      - name: Preprocess (split, fit the preprocessor on the training rows)
+        run: python scripts/run_preprocessing.py
+
+      - name: Check the data is identical to the versions in dvc.lock
+        run: python .github/scripts/check_dvc_data.py
+
+      - name: Train, compare and select the model (no MLflow server in CI)
+        run: python scripts/run_training.py --no-mlflow
+
+      - name: Check the model quality (test F1 at least ${{ env.MIN_TEST_F1 }})
+        run: python .github/scripts/quality_gate.py --scores artifacts/reports/training/scores.json --min-f1 $env:MIN_TEST_F1
+
+      - name: Monitor the whole dataset against the training data (Evidently)
+        run: python scripts/run_monitoring.py --current data/raw/wine.csv
+
+      - name: Add the training and monitoring reports to the job summary
+        if: always()
+        run: |
+          $reports = @(Get-Item -Path artifacts/reports/training/model_comparison.md, artifacts/reports/monitoring/*/summary.md -ErrorAction SilentlyContinue)
+          foreach ($report in $reports) {
+            Get-Content -Raw -Path $report.FullName | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          }
+
+      - name: Upload the reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-reports-${{ matrix.os }}
+          path: |
+            artifacts/reports/
+            logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  release:
+    name: Release package
+    needs: [verify, pipeline]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Build the release ZIP (version from src/mlops_core/__init__.py)
+        id: build
+        run: |
+          $build = "ci.$env:GITHUB_RUN_NUMBER.$($env:GITHUB_SHA.Substring(0, 7))"
+          python scripts/build_release.py --output dist --build $build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = Get-Item -Path dist/*.zip
+          "name=$($zip.BaseName)" | Add-Content -Path $env:GITHUB_OUTPUT -Encoding utf8
+
+      - name: Check the release ZIP (checksum and manifest)
+        run: |
+          $zip = Get-Item -Path dist/*.zip
+          $expected = (Get-Content -Path "$($zip.FullName).sha256").Split(" ")[0]
+          $actual = (Get-FileHash -Path $zip.FullName -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw "SHA-256 mismatch: $actual, expected $expected" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try {
+            $names = @($archive.Entries | ForEach-Object { $_.FullName })
+          }
+          finally { $archive.Dispose() }
+          if (-not ($names -like "*/RELEASE.json")) { throw "RELEASE.json is missing" }
+          if ($names -like "*/.env") { throw "the release contains a .env file" }
+          "### Release package`n`n$($zip.Name): $($names.Count) files, SHA-256 $actual`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          Write-Output "$($zip.Name): $($names.Count) files, SHA-256 $actual"
+
+      - name: Upload the release as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+  ci-result:
+    name: CI result
+    if: always()
+    needs: [verify, pipeline, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Report the result of every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          $needs = $env:NEEDS | ConvertFrom-Json
+          $lines = @("## CI result", "", "| Job | Result |", "|---|---|")
+          $failed = @()
+          foreach ($job in $needs.PSObject.Properties) {
+            $lines += "| $($job.Name) | $($job.Value.result) |"
+            if ($job.Value.result -ne "success") { $failed += $job.Name }
+          }
+          $lines | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          if ($failed.Count -gt 0) {
+            Write-Output "::error title=CI failed::These jobs did not succeed: $($failed -join ', ') (open them for details)"
+            exit 1
+          }
+          Write-Output "All jobs passed."

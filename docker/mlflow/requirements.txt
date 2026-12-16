@@ -1,0 +1,5 @@
+# MLflow tracking server image. Same versions as the project's requirements.txt (tests/test_docker.py
+# checks they stay in step).
+mlflow==3.18.1
+# PostgreSQL driver for the backend store (the binary extra bundles libpq)
+psycopg[binary]==3.3.10

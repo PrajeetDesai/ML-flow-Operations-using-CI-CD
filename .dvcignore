@@ -1,0 +1,8 @@
+# Add patterns of files dvc should ignore, which could improve
+# the performance. Learn more at
+# https://dvc.org/doc/user-guide/dvcignore
+
+# Python bytecode is regenerated whenever a module is imported after an edit; it must not
+# count as a change in the source folders that pipeline stages depend on.
+__pycache__/
+*.pyc

@@ -1,0 +1,91 @@
+# DVC pipeline: ingest -> preprocess -> train.
+#
+#   dvc repro            run the stages whose dependencies, parameters or outputs changed
+#   dvc status           show what changed since the last run (recorded in dvc.lock)
+#   dvc dag              show the stage graph
+#   dvc push / pull      copy data and models to / from the default remote
+#
+# Run from the project root with .venv activated (VS Code terminals activate it), so that
+# `python` is the project interpreter. The train stage logs to MLflow, so start the tracking
+# server first (python scripts/start_mlflow_server.py) or set mlflow.enabled: false in the config.
+#
+# Parameters: configs/config.yaml is both the file the code reads and DVC's params file. Only the
+# keys listed under `params` are tracked, so changing e.g. the mlflow, api or logging settings does
+# not rerun anything. Output paths must match the `paths` section (tests/test_dvc_pipeline.py checks).
+#
+# Code dependencies: each stage lists the project modules it imports (also checked by the tests).
+# config.py, utils/ (logging, path display) and tracking/ (MLflow) are left out on purpose: they
+# do not change the data or models, and every setting config.py reads is tracked as a parameter.
+
+stages:
+  ingest:
+    desc: Fetch the Wine dataset, save it as CSV and validate it against the schema
+    cmd: python scripts/run_ingestion.py --config configs/config.yaml
+    deps:
+      - scripts/run_ingestion.py
+      - src/mlops_core/pipelines/data_ingestion.py
+      - src/mlops_core/pipelines/common.py
+      - src/mlops_core/data
+      - src/mlops_core/__init__.py
+      - configs/schemas/wine.yaml
+    params:
+      - configs/config.yaml:
+          - data
+    outs:
+      - data/raw/wine.csv
+      - artifacts/reports/data_validation/wine_validation_report.json
+      - artifacts/reports/data_validation/wine_validation_report.md
+
+  preprocess:
+    desc: Stratified train/test split, then imputer + StandardScaler fitted on the training rows only
+    cmd: python scripts/run_preprocessing.py --config configs/config.yaml
+    deps:
+      - data/raw/wine.csv
+      - artifacts/reports/data_validation/wine_validation_report.json
+      - scripts/run_preprocessing.py
+      - src/mlops_core/pipelines/preprocessing.py
+      - src/mlops_core/pipelines/common.py
+      - src/mlops_core/preprocessing
+      - src/mlops_core/data
+      - src/mlops_core/models            # model persistence (saves the fitted preprocessor)
+      - src/mlops_core/__init__.py
+    params:
+      - configs/config.yaml:
+          - data.dataset_name
+          - data.target_column
+          - preprocessing
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/processed/preprocessing_config.json
+      - artifacts/models/preprocessor.joblib
+
+  train:
+    desc: Compare the candidate models with cross-validation, evaluate them on the test set, save the best
+    cmd: python scripts/run_training.py --config configs/config.yaml
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - data/processed/preprocessing_config.json
+      - artifacts/models/preprocessor.joblib
+      - scripts/run_training.py
+      - src/mlops_core/pipelines/training.py
+      - src/mlops_core/pipelines/preprocessing.py   # loads and checks the processed data
+      - src/mlops_core/pipelines/common.py
+      - src/mlops_core/models
+      - src/mlops_core/preprocessing
+      - src/mlops_core/data
+      - src/mlops_core/__init__.py
+    params:
+      - configs/config.yaml:
+          - data.dataset_name
+          - training
+    outs:
+      - artifacts/models/model.joblib
+      - artifacts/reports/training/metrics.json
+      - artifacts/reports/training/model_comparison.md
+      # Which MLflow run (and registered model version) produced this model.joblib. Versioned
+      # with the model, so `dvc checkout` of an older model also restores its run record.
+      - artifacts/reports/training/mlflow_run.json
+    metrics:
+      - artifacts/reports/training/scores.json

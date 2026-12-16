@@ -1,0 +1,14 @@
+# Build context of docker/api/Dockerfile (the project root). Allow-list: send Docker only what the
+# image needs, so .env, .git, .venv, data, models, MLflow artifacts and logs never reach a build.
+# (docker/mlflow is built from its own folder and does not use this file.)
+*
+!api/
+!configs/
+!src/
+!scripts/
+!docker/api/requirements.txt
+
+# Python bytecode and packaging metadata
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
