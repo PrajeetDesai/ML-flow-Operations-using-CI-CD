@@ -290,13 +290,15 @@ training data and logs.
 
 The workflow is `.github/workflows/ci.yml`; the README describes its jobs. It uses no Docker, no
 self-hosted runner and nothing installed on this machine: GitHub runs it on its own hosted runners
-once the project is in a GitHub repository. This folder has no commits and no remote yet.
+once the project is in a GitHub repository. The project is published at <https://github.com/PrajeetDesai/ML-flow-Operations-using-CI-CD>
+(remote `origin`, branch `main`).
 
-**Commit identity.** Git on this machine has no `user.name` or `user.email`, and the repository
-sets `user.useConfigOnly=true`, so Git refuses to commit instead of making up an author from the
-Windows account name and computer name. Choose the identity yourself before the first commit. To
-keep your email address private, use the `<id>+<username>@users.noreply.github.com` address shown
-under GitHub's **Settings > Emails**.
+**Commit identity.** This repository's local Git configuration sets the author to the GitHub user
+name with GitHub's private noreply address, and `user.useConfigOnly=true` makes Git refuse to commit
+in a clone where no identity is set, instead of making one up from the Windows account name and
+computer name. For a new clone or another repository, choose the identity yourself; to keep your
+email address private, use the `<id>+<username>@users.noreply.github.com` address shown under
+GitHub's **Settings > Emails**.
 
 ```powershell
 git config user.name "<name to show on GitHub>"
@@ -321,7 +323,7 @@ Then, on GitHub:
 | Triggers | Push and pull request to `main`; **Run workflow** by hand (`workflow_dispatch`) |
 | Jobs | `verify` and `pipeline` on `ubuntu-24.04` and `windows-2025`; then `release` on `ubuntu-24.04`; `ci-result` sums them up |
 | Python | 3.12 (`actions/setup-python`), the same minor version as `.venv` |
-| Actions used | `actions/checkout@v4`, `actions/setup-python@v5`, `actions/upload-artifact@v4`, all maintained by GitHub; no third-party actions |
+| Actions used | `actions/checkout@v7`, `actions/setup-python@v7`, `actions/upload-artifact@v7` (Node.js 24), all maintained by GitHub; no third-party actions |
 | Shell | PowerShell 7 (`pwsh`) on both operating systems |
 | Permissions | `contents: read`; no secrets, no deployment |
 | Release artifact | `end-to-end-mlops-<version>+ci.<run>.<commit>`: the release ZIP and its `.sha256`, kept 90 days |
@@ -375,5 +377,6 @@ available here, and nothing can be installed. So the workflow was checked in the
 - A stand-in for Ruff's rule set (pyflakes and pycodestyle errors), built on Python's `ast` and
   `symtable`, reports no problems.
 
-The first push is the first real run of the workflow on GitHub's runners, on Linux, under
-PowerShell 7, and of Ruff itself.
+The first run on GitHub (run 1, 2026-12-16) then passed every job on GitHub's runners, on Linux
+and Windows, under PowerShell 7 and with Ruff itself. It warned that the actions' Node.js 20 runtime
+is deprecated, so the workflow now uses their Node.js 24 versions (v7).

@@ -29,7 +29,7 @@ WORKFLOW_FILE = PROJECT_ROOT / ".github" / "workflows" / "ci.yml"
 CI_SCRIPTS = PROJECT_ROOT / ".github" / "scripts"
 
 # Only GitHub's own actions, at major versions known to exist (no third-party code runs in CI)
-ACTIONS = {"actions/checkout": "v4", "actions/setup-python": "v5", "actions/upload-artifact": "v4"}
+ACTIONS = {"actions/checkout": "v7", "actions/setup-python": "v7", "actions/upload-artifact": "v7"}  # Node.js 24
 RUNNERS = {"ubuntu-24.04", "windows-2025"}
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 CONTEXTS = {"github", "env", "matrix", "runner", "needs", "steps", "job", "strategy", "inputs", "vars"}
@@ -385,6 +385,7 @@ def test_quality_gate_passes_and_fails_on_the_threshold(scores_file, tmp_path, m
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
 
     assert gate.main(["--scores", str(scores_file(0.95)), "--min-f1", "0.90"]) == 0
+    assert "::notice title=Model quality gate::passed: Selected model: logistic_regression" in capsys.readouterr().out
     assert gate.main(["--scores", str(scores_file(0.90)), "--min-f1", "0.90"]) == 0  # the minimum itself passes
     assert gate.main(["--scores", str(scores_file(0.85)), "--min-f1", "0.90"]) == 1
     assert "::error title=Model quality gate::logistic_regression has test F1 0.850000" in capsys.readouterr().out
@@ -411,7 +412,9 @@ DATA = {
 def test_dvc_data_check_accepts_identical_data(tmp_path, capsys):
     make_lock(tmp_path, DATA)
     assert load_script("check_dvc_data").main([str(tmp_path)]) == 0
-    assert capsys.readouterr().out.count(": identical") == 3
+    out = capsys.readouterr().out
+    assert out.count(": identical") == 3
+    assert "::notice title=DVC data check::All 3 datasets are byte-identical to dvc.lock" in out
 
 
 def test_dvc_data_check_reports_different_bytes(tmp_path, capsys):
@@ -495,8 +498,10 @@ def test_summary_counts_and_lists_the_failures(junit_summary, sample_report, tmp
     assert "| 1 | 1 | 1 | 1 |" in summary
     assert "<code>tests/test_sample.py::test_fails_in_helper</code> (tests/test_sample.py:5)" in summary
     assert "fixture &lt;exploded&gt;" in summary  # HTML in messages is escaped
-    annotations = capsys.readouterr().out.splitlines()
+    lines = capsys.readouterr().out.splitlines()
+    annotations = [line for line in lines if line.startswith("::error")]
     assert len(annotations) == 2
+    assert lines[-1] == "::notice title=Tests (demo)::4 tests: 1 passed, 1 failed, 1 errored, 1 skipped"
     assert annotations[0].startswith("::error file=tests/test_sample.py,line=5,title=Tests (demo)%3A tests/test_sample.py%3A%3A")
     assert "value: should be 2, 100%25" in annotations[0]  # % escaped in the message
     assert "%0A" in annotations[0] and "\n" not in annotations[0]
@@ -526,3 +531,4 @@ def test_summary_of_a_passing_run(junit_summary, tmp_path, monkeypatch, capsys):
 
     out = capsys.readouterr().out
     assert "### Tests: passed: all 1 tests" in out and "::error" not in out
+    assert "::notice title=Tests::1 tests: 1 passed, 0 failed, 0 errored, 0 skipped" in out

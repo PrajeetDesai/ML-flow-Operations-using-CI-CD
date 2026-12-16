@@ -6,7 +6,8 @@ Usage (the CI workflow runs it after the tests, also when they failed):
 * Job summary: counts, then each failed test with its message and the end of its traceback. Written
   to the file named by $GITHUB_STEP_SUMMARY, or printed when that is not set (running locally).
 * Annotations: one ``::error`` line per failed test, pointing at the failing line, so the failure
-  shows on the pull request's "Files changed" tab.
+  shows on the pull request's "Files changed" tab, and one ``::notice`` line with the totals, shown
+  at the top of the run page (and readable through the API without logging in, unlike the logs).
 
 Reports must be written with ``-o junit_family=xunit1`` (pytest's default family has no file and
 line). The exit code is always 0: the test step has already failed the job when a test failed.
@@ -131,6 +132,13 @@ def annotations(results: Results, title: str) -> list[str]:
     return lines
 
 
+def totals(results: Results) -> str:
+    return (
+        f"{results.total} tests: {results.passed} passed, {results.failed} failed, "
+        f"{results.errors} errored, {results.skipped} skipped"
+    )
+
+
 def summary(results: Results, title: str, problems: list[str]) -> str:
     bad = results.failed + results.errors
     if results.total == 0:
@@ -184,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
         print(line)
     if results.total == 0:
         print(f"::warning title={_escape_property(args.title)}::No test results: the tests did not run")
+    else:
+        print(f"::notice title={_escape_property(args.title)}::{_escape_data(totals(results))}")
 
     text = summary(results, args.title, problems)
     target = os.environ.get("GITHUB_STEP_SUMMARY")

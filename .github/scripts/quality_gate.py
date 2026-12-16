@@ -4,7 +4,8 @@ Usage:
     python .github/scripts/quality_gate.py --scores artifacts/reports/training/scores.json --min-f1 0.90
 
 Exit codes: 0 passed, 1 below the minimum, 2 the scores file is missing or unreadable.
-Writes a GitHub Actions error annotation on failure and a line to the job summary when one exists.
+Writes a GitHub Actions annotation (an error on failure, a notice when it passes) and a line to the
+job summary when one exists.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"::error title=Model quality gate::{model} has test F1 {f1:.6f}, below the minimum {args.min_f1}")
         add_to_summary(f"**Model quality gate: FAILED.** {line}")
         return 1
+    print(f"::notice title=Model quality gate::passed: {line}")
     add_to_summary(f"**Model quality gate: passed.** {line}")
     return 0
 

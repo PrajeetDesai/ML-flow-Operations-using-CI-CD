@@ -233,10 +233,11 @@ How the scripts manage the services:
 **Optional legacy: Docker Compose.** Docker is not required. The Compose files are kept for hosts
 that have Docker; see [Containers (optional legacy)](#containers-docker-compose-optional-legacy).
 
-**Publish to GitHub.** The CI/CD workflow runs once the project is in a GitHub repository (see
-[Continuous integration and delivery](#continuous-integration-and-delivery-github-actions)). This
-repository is set to `user.useConfigOnly=true`, so Git refuses to commit until you choose the name and
-email that GitHub will show. Without it, Git would make up an identity from your Windows account
+**Publish to GitHub.** The project is published at <https://github.com/PrajeetDesai/ML-flow-Operations-using-CI-CD> (branch `main`), where the CI/CD
+workflow runs on every push (see
+[Continuous integration and delivery](#continuous-integration-and-delivery-github-actions)). To publish
+a copy elsewhere: the repository is set to `user.useConfigOnly=true`, so Git refuses to commit until you
+choose the name and email that GitHub will show. Without it, Git would make up an identity from your Windows account
 name and computer name. GitHub's private address, `<id>+<username>@users.noreply.github.com`
 (GitHub: **Settings > Emails**), keeps your work email out of the history.
 
@@ -851,10 +852,13 @@ dependencies, to the versions verified on the development machine. After changin
 `requirements.txt`, regenerate it as its header describes; `tests/test_ci.py` fails until the two
 agree.
 
-**Not verified until it runs on GitHub.** The workflow is checked locally: `tests/test_ci.py` checks
-its structure and the PowerShell syntax of every step, and `tests/test_release.py` runs the release
-and result steps. It has not run on GitHub yet. On private repositories, Windows runners use the
-free Actions minutes twice as fast as Linux runners.
+**Verified on GitHub.** The first run in <https://github.com/PrajeetDesai/ML-flow-Operations-using-CI-CD/actions> (run 1, 2026-12-16, commit `61afb92`)
+passed all six jobs: verify and pipeline on Ubuntu 24.04 and Windows Server 2025, the release package
+and the CI result, and it uploaded the release ZIP with its SHA-256. Notices at the top of each run
+page show the test counts per runner, the data check, the quality gate and the release checksum.
+Locally, `tests/test_ci.py` checks the workflow's structure and the PowerShell syntax of every step,
+and `tests/test_release.py` runs the release and result steps. Actions minutes are free for public
+repositories; on private ones, Windows runners use them twice as fast as Linux runners.
 
 ## Troubleshooting
 
@@ -907,7 +911,7 @@ no administrator rights) on 2026-12-15:
 | Monitoring | `run_monitoring.py` on the API's prediction log and on `data/raw/wine.csv`: status `ok` (exit 0) | passed |
 | Native start and stop | Clean start in 36 s, also with its output captured by another program; a second start reuses the running services; stop ends the API, MLflow with its 8 child processes and PostgreSQL, leaving no process, record or open port. A failed start (timeout, port taken by another program, a service that exits at once) is cleaned up and reported. A recorded process id now used by another program is left alone | passed |
 | Release ZIP | `scripts/build_release.py`: 122 project files plus `RELEASE.json`; two builds are byte-identical; the SHA-256 file matches; no `.env`, `.dvc/config.local`, data, models or logs inside | passed |
-| GitHub Actions | The workflow file is checked by `tests/test_ci.py` and `tests/test_release.py` (its release and `CI result` scripts ran under Windows PowerShell 5.1). **The workflow has not run on GitHub yet** (nothing is pushed) | not verified on GitHub |
+| GitHub Actions | Run 1 on GitHub (2026-12-16, commit `61afb92`): verify and pipeline passed on Ubuntu 24.04 and Windows Server 2025, then the release package and the CI result. The release artifact (ZIP and SHA-256) is kept 90 days. Locally, `tests/test_ci.py` and `tests/test_release.py` check the workflow | passed on GitHub |
 | Deployment | There is no production target, so nothing is deployed. CI stops at the versioned release artifact | not applicable |
 | Docker (optional legacy) | Not required. The Compose file and Dockerfiles are checked by the tests, but **no Docker engine is available, so the images were not built** | not verified on Docker |
 

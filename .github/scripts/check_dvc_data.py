@@ -62,6 +62,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{path}: {result} ({produced})")
         rows.append(f"| {path} | {expected[path][:12]} | {produced[:12]} | {result} |")
 
+    if status == 0:
+        print(f"::notice title=DVC data check::All {len(DATASETS)} datasets are byte-identical to dvc.lock")
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:

@@ -55,10 +55,10 @@ jobs:
         os: [ubuntu-24.04, windows-2025]
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -102,7 +102,7 @@ jobs:
 
       - name: Upload the test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: junit-${{ matrix.os }}
           path: ${{ runner.temp }}/junit-${{ matrix.os }}.xml
@@ -121,10 +121,10 @@ jobs:
       MIN_TEST_F1: "0.90"  # quality gate for the selected model on the held-out test set
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -166,7 +166,7 @@ jobs:
 
       - name: Upload the reports and logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pipeline-reports-${{ matrix.os }}
           path: |
@@ -182,10 +182,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
@@ -213,10 +213,10 @@ jobs:
           if (-not ($names -like "*/RELEASE.json")) { throw "RELEASE.json is missing" }
           if ($names -like "*/.env") { throw "the release contains a .env file" }
           "### Release package`n`n$($zip.Name): $($names.Count) files, SHA-256 $actual`n" | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
-          Write-Output "$($zip.Name): $($names.Count) files, SHA-256 $actual"
+          Write-Output "::notice title=Release package::$($zip.Name): $($names.Count) files, SHA-256 $actual"
 
       - name: Upload the release as a workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.build.outputs.name }}
           path: |
