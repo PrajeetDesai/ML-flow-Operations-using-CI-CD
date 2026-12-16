@@ -198,8 +198,8 @@ The task's result code in Task Scheduler is the exit code; 1 means look at the l
 **Docker is not required.** The project runs natively with `start_mlops.ps1` (see above), and CI
 runs without Docker. `docker-compose.yml` and `docker/` are kept as an optional configuration for a
 machine that has Docker; nothing else depends on them. With Docker Compose, the whole stack
-(PostgreSQL, MLflow, the API and the training job) runs in containers; see the README section
-"Containers (Docker Compose, optional legacy)" for what each service does. `API_WORKERS` and
+(PostgreSQL, MLflow, the API and the training job) runs in containers; see
+[architecture.md, Infrastructure](architecture.md#infrastructure) for what each service does. `API_WORKERS` and
 `DOCKER_PUBLISH_ADDRESS` in `.env` are used only here.
 
 ### Where the containers can run
