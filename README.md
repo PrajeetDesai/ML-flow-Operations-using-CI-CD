@@ -4,6 +4,7 @@
 
 ## Project Overview
 
+
 This project automates the full lifecycle of a machine learning model. It classifies wines into three
 classes from 13 chemical measurements, using the UCI Wine dataset that ships with scikit-learn. Data is
 versioned with DVC and experiments are tracked in MLflow. Models are promoted through a registry,
